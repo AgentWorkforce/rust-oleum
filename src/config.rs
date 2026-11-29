@@ -479,7 +479,7 @@ mod tests {
     fn beautiful_rust_groups_are_the_default_and_any_table_replaces_them() {
         let bare = "[targets]\n[sources]\nrust_roots = []\n";
         let config = Config::parse(bare).unwrap();
-        assert_eq!(config.lint_groups.len(), 7);
+        assert_eq!(config.lint_groups.len(), 8);
         assert_eq!(config.lint_group_of("clippy::unwrap_used"), Some("panics"));
         let opted_out = Config::parse(&format!("{bare}[lint_groups]\n")).unwrap();
         assert!(opted_out.lint_groups.is_empty());

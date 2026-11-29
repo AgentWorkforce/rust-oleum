@@ -195,34 +195,51 @@ them into the new config explicitly so they are easy to edit
 (`init --preset none` writes an empty `[lint_groups]` instead). They are
 inspired by the machine-checkable rules of
 [BeautifulRust](https://github.com/morganlinton/BeautifulRust) (MIT),
-pinned to its v1.2.0 lint list (commit `c9a062e`; see
-[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES)). They use only its
-individual lints: whole groups such as `clippy::pedantic` would flood the
-baseline. They also add `clippy::ptr_arg`, which upstream gets from
-`clippy::all`. A test checks that the installed clippy recognises every
-lint name in them.
+pinned to its v1.6.0 lint list (commit `0166ad7`; see
+[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES)). They use individual lint
+names. Where BeautifulRust enables `clippy::all`, the preset names the
+member lints the skill checks, because Clippy reports `clippy::len_zero`
+and a pattern of `clippy::all` matches nothing. A test checks that the
+installed clippy recognises every lint name in them.
 
 | Group | Lints |
 |---|---|
-| `panics` | `clippy::unwrap_used`, `clippy::panic_in_result_fn` |
+| `panics` | `clippy::unwrap_used`, `clippy::panic_in_result_fn`, `clippy::missing_assert_message` |
 | `docs` | `missing_docs`, `clippy::missing_errors_doc`, `clippy::missing_panics_doc` |
-| `api` | `clippy::fn_params_excessive_bools`, `clippy::struct_excessive_bools`, `clippy::ptr_arg`, `clippy::clone_on_ref_ptr`, `missing_debug_implementations`, `unreachable_pub` |
+| `api` | `clippy::fn_params_excessive_bools`, `clippy::struct_excessive_bools`, `clippy::ptr_arg`, `clippy::borrowed_box`, `clippy::from_over_into`, `clippy::len_without_is_empty`, `clippy::new_without_default`, `clippy::should_implement_trait`, `clippy::wrong_self_convention`, `clippy::clone_on_ref_ptr`, `clippy::rc_buffer`, `clippy::exhaustive_enums`, `missing_debug_implementations`, `unreachable_pub` |
 | `casts` | `clippy::as_conversions`, `clippy::cast_possible_truncation`, `clippy::cast_sign_loss` |
-| `unsafe_hygiene` | `clippy::undocumented_unsafe_blocks`, `clippy::multiple_unsafe_ops_per_block`, `unsafe_op_in_unsafe_fn` |
+| `unsafe_hygiene` | `clippy::undocumented_unsafe_blocks`, `clippy::multiple_unsafe_ops_per_block`, `unsafe_op_in_unsafe_fn`, `clippy::missing_safety_doc` |
 | `suppressions` | `clippy::allow_attributes`, `clippy::allow_attributes_without_reason` |
 | `leftovers` | `clippy::dbg_macro`, `clippy::todo`, `clippy::print_stdout`, `clippy::print_stderr` |
+| `idioms` | `clippy::string_add`, `clippy::wildcard_imports`, `clippy::len_zero`, `clippy::mem_replace_with_default` |
+
+The `clippy::all` members (`ptr_arg`, `borrowed_box`, `from_over_into`, `len_without_is_empty`, `new_without_default`, `should_implement_trait`, `wrong_self_convention`, `missing_safety_doc`, `len_zero`, `mem_replace_with_default`) are warn-by-default, so a normal `cargo clippy` log already contains them. The others are allow-by-default and count only when the log enables them.
+
+Left out on purpose:
+
+- `clippy::pedantic` and `rust_2018_idioms` are groups. The name matches no diagnostic. Pedantic membership is noisy and changes between toolchains. The useful `rust_2018_idioms` member, `elided_lifetimes_in_paths`, stays allow-by-default because rustc marks it as having known issues.
+- These are allow, so there is nothing to ratchet: `clippy::expect_used` (an explained `expect` is the sanctioned form; the source panic metric still counts every `expect`), `clippy::module_name_repetitions`, `clippy::must_use_candidate`, `clippy::module_inception`, and `clippy::enum_glob_use`. `module_inception` is warn-by-default; the allow is what keeps a leaf module named after its main type quiet once `clippy::all` is on.
+- `clippy::redundant_clone` stays in the built-in redundant-code group. A lint group would take those findings out of existing baselines.
+
+`exhaustive_enums`, `missing_docs`, `missing_errors_doc`, `missing_panics_doc`, `print_stdout`, and `print_stderr` are the ones BeautifulRust marks for libraries. `exhaustive_enums` stays quiet in a binary. `print_stdout` and `print_stderr` are the wrong lint for a program whose job is to print; drop them from a binary's groups.
 
 `init` prints the clippy command that enables them all:
 ```sh
 cargo clippy --workspace --all-targets --message-format=json -- \
-  -W clippy::unwrap_used -W clippy::panic_in_result_fn \
+  -W clippy::unwrap_used -W clippy::panic_in_result_fn -W clippy::missing_assert_message \
   -W missing_docs -W clippy::missing_errors_doc -W clippy::missing_panics_doc \
   -W clippy::fn_params_excessive_bools -W clippy::struct_excessive_bools -W clippy::ptr_arg \
-  -W clippy::clone_on_ref_ptr -W missing_debug_implementations -W unreachable_pub \
+  -W clippy::borrowed_box -W clippy::from_over_into -W clippy::len_without_is_empty \
+  -W clippy::new_without_default -W clippy::should_implement_trait -W clippy::wrong_self_convention \
+  -W clippy::clone_on_ref_ptr -W clippy::rc_buffer -W clippy::exhaustive_enums \
+  -W missing_debug_implementations -W unreachable_pub \
   -W clippy::as_conversions -W clippy::cast_possible_truncation -W clippy::cast_sign_loss \
   -W clippy::undocumented_unsafe_blocks -W clippy::multiple_unsafe_ops_per_block -W unsafe_op_in_unsafe_fn \
+  -W clippy::missing_safety_doc \
   -W clippy::allow_attributes -W clippy::allow_attributes_without_reason \
   -W clippy::dbg_macro -W clippy::todo -W clippy::print_stdout -W clippy::print_stderr \
+  -W clippy::string_add -W clippy::wildcard_imports -W clippy::len_zero \
+  -W clippy::mem_replace_with_default \
   > clippy-log.json
 ```
 

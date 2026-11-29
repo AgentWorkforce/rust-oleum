@@ -2,7 +2,7 @@
 //! lint groups a config gets when it declares none.
 //!
 //! A preset is a set of `[lint_groups]` tables plus the clippy setup that
-//! makes those lints show up in the `--clippy-log` (most are
+//! makes those lints show up in the `--clippy-log` (many are
 //! allow-by-default, and an unemitted lint can't be ratcheted).
 //! BeautifulRust is the default: rust-oleum's opinion of good Rust.
 
@@ -18,11 +18,32 @@ struct GroupDef {
 }
 
 // The lint list and clippy.toml settings below are derived from the
-// individual lints in BeautifulRust v1.2.0 (commit c9a062e),
+// individual lints in BeautifulRust v1.6.0 (commit 0166ad7),
 // `lints/lints.toml` and `lints/clippy.toml`:
 // https://github.com/morganlinton/BeautifulRust
-// Its whole-group entries (`clippy::all`, `clippy::pedantic`) are left
-// out on purpose, because they would flood the baseline.
+//
+// `clippy::all` is not listed as a name. Clippy emits the member lint's
+// code (`clippy::len_zero`), and the gate matches that code, so a group
+// name would count nothing. The members the skill checks are named below
+// (`ptr_arg`, `borrowed_box`, `from_over_into`, `len_without_is_empty`,
+// `new_without_default`, `should_implement_trait`, `wrong_self_convention`,
+// `missing_safety_doc`, `len_zero`, `mem_replace_with_default`). They are
+// warn-by-default, so a normal `cargo clippy` log already contains them.
+//
+// Left out on purpose:
+// - `clippy::pedantic` and `rust_2018_idioms`, same reason: the group name
+//   matches no diagnostic. Pedantic membership is also noisy and moves
+//   between toolchains. `elided_lifetimes_in_paths`, the useful
+//   `rust_2018_idioms` member, stays allow-by-default because rustc marks
+//   it as having known issues;
+// - allow-level names, which emit nothing to ratchet: `clippy::expect_used`
+//   (an explained `expect` is the sanctioned form; the source panic metric
+//   still counts it), `clippy::module_name_repetitions`,
+//   `clippy::must_use_candidate`, `clippy::module_inception`, and
+//   `clippy::enum_glob_use`;
+// - `clippy::redundant_clone`, which already matches the built-in
+//   redundant-code prefix. A configured group would take those findings
+//   away from existing baselines.
 //
 // MIT License
 //
@@ -46,13 +67,18 @@ struct GroupDef {
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-/// BeautifulRust's machine-checkable lints, grouped by intent. `clippy::ptr_arg`
-/// is an addition: it is warn-by-default in `clippy::all`, which the
-/// upstream list enables as a whole group.
+/// BeautifulRust's machine-checkable lints, grouped by intent. A few
+/// warn-by-default `clippy::all` members are named individually: upstream
+/// gets them by enabling the group, and the group name itself matches no
+/// diagnostic.
 const BEAUTIFUL_RUST: &[GroupDef] = &[
     GroupDef {
         name: "panics",
-        lints: &["clippy::unwrap_used", "clippy::panic_in_result_fn"],
+        lints: &[
+            "clippy::unwrap_used",
+            "clippy::panic_in_result_fn",
+            "clippy::missing_assert_message",
+        ],
     },
     GroupDef {
         name: "docs",
@@ -68,7 +94,15 @@ const BEAUTIFUL_RUST: &[GroupDef] = &[
             "clippy::fn_params_excessive_bools",
             "clippy::struct_excessive_bools",
             "clippy::ptr_arg",
+            "clippy::borrowed_box",
+            "clippy::from_over_into",
+            "clippy::len_without_is_empty",
+            "clippy::new_without_default",
+            "clippy::should_implement_trait",
+            "clippy::wrong_self_convention",
             "clippy::clone_on_ref_ptr",
+            "clippy::rc_buffer",
+            "clippy::exhaustive_enums",
             "missing_debug_implementations",
             "unreachable_pub",
         ],
@@ -87,6 +121,7 @@ const BEAUTIFUL_RUST: &[GroupDef] = &[
             "clippy::undocumented_unsafe_blocks",
             "clippy::multiple_unsafe_ops_per_block",
             "unsafe_op_in_unsafe_fn",
+            "clippy::missing_safety_doc",
         ],
     },
     GroupDef {
@@ -103,6 +138,15 @@ const BEAUTIFUL_RUST: &[GroupDef] = &[
             "clippy::todo",
             "clippy::print_stdout",
             "clippy::print_stderr",
+        ],
+    },
+    GroupDef {
+        name: "idioms",
+        lints: &[
+            "clippy::string_add",
+            "clippy::wildcard_imports",
+            "clippy::len_zero",
+            "clippy::mem_replace_with_default",
         ],
     },
 ];
@@ -190,8 +234,8 @@ impl Preset {
             return "  lint groups: none (opted out of the BeautifulRust defaults)\n".to_string();
         }
         let mut out = format!(
-            "  lint groups: {} (preset inspired by BeautifulRust v1.2.0, https://github.com/morganlinton/BeautifulRust, MIT)\n\
-             most of these lints are off by default, so enable them when producing the clippy log:\n  {}\n\
+            "  lint groups: {} (preset inspired by BeautifulRust v1.6.0, https://github.com/morganlinton/BeautifulRust, MIT)\n\
+             the restriction and pedantic ones are off by default, so enable them when producing the clippy log:\n  {}\n\
              and put this in clippy.toml next to Cargo.toml:\n",
             self.groups()
                 .iter()
@@ -224,6 +268,7 @@ mod tests {
                 "api",
                 "casts",
                 "docs",
+                "idioms",
                 "leftovers",
                 "panics",
                 "suppressions",
@@ -231,15 +276,41 @@ mod tests {
             ]
         );
         assert_eq!(config.lint_group_of("clippy::unwrap_used"), Some("panics"));
+        assert_eq!(
+            config.lint_group_of("clippy::missing_assert_message"),
+            Some("panics")
+        );
         assert_eq!(config.lint_group_of("missing_docs"), Some("docs"));
+        assert_eq!(config.lint_group_of("clippy::borrowed_box"), Some("api"));
+        assert_eq!(config.lint_group_of("clippy::len_zero"), Some("idioms"));
+        assert_eq!(
+            config.lint_group_of("clippy::missing_safety_doc"),
+            Some("unsafe_hygiene")
+        );
+        // Group names are not diagnostic codes, so they must not match.
+        assert_eq!(config.lint_group_of("clippy::all"), None);
+        assert_eq!(config.lint_group_of("clippy::pedantic"), None);
+        assert_eq!(config.lint_group_of("rust_2018_idioms"), None);
+        assert_eq!(config.lint_group_of("clippy::rc_buffer"), Some("api"));
+        assert_eq!(
+            config.lint_group_of("clippy::exhaustive_enums"),
+            Some("api")
+        );
+        assert_eq!(config.lint_group_of("clippy::string_add"), Some("idioms"));
+        assert_eq!(
+            config.lint_group_of("clippy::wildcard_imports"),
+            Some("idioms")
+        );
+        // Already counted as redundant code. A group must not claim it.
+        assert_eq!(config.lint_group_of("clippy::redundant_clone"), None);
         assert_eq!(
             config.lint_group_of("clippy::print_stderr"),
             Some("leftovers")
         );
         assert!(config.lint_groups.values().all(|g| g.max == 0));
-        assert_eq!(p.lints().count(), 23);
+        assert_eq!(p.lints().count(), 37);
         assert!(p.toml().starts_with(
-            "[lint_groups.panics]\nlints = [\"clippy::unwrap_used\", \"clippy::panic_in_result_fn\"]\n\n"
+            "[lint_groups.panics]\nlints = [\"clippy::unwrap_used\", \"clippy::panic_in_result_fn\", \"clippy::missing_assert_message\"]\n\n"
         ));
     }
 
@@ -248,10 +319,10 @@ mod tests {
         let p = Preset::BeautifulRust;
         let cmd = p.clippy_command();
         assert!(cmd.starts_with(
-            "cargo clippy --workspace --all-targets --message-format=json -- -W clippy::unwrap_used -W clippy::panic_in_result_fn -W missing_docs "
+            "cargo clippy --workspace --all-targets --message-format=json -- -W clippy::unwrap_used -W clippy::panic_in_result_fn -W clippy::missing_assert_message -W missing_docs "
         ));
         assert!(
-            cmd.ends_with("-W clippy::print_stderr > clippy-log.json"),
+            cmd.ends_with("-W clippy::mem_replace_with_default > clippy-log.json"),
             "{cmd}"
         );
         let notes = p.setup_notes();
@@ -262,7 +333,7 @@ mod tests {
         assert!(notes.contains(&format!("\n  {cmd}\n")), "{notes}");
         assert!(
             notes.contains(
-                "BeautifulRust v1.2.0, https://github.com/morganlinton/BeautifulRust, MIT"
+                "BeautifulRust v1.6.0, https://github.com/morganlinton/BeautifulRust, MIT"
             ),
             "{notes}"
         );

@@ -19,9 +19,55 @@ panic_max = 0
 allow_max = 0
 file_allow_max = 0
 
-# Opted out of the default BeautifulRust lint groups until CI produces the
-# clippy log with their lints enabled; an unenabled lint reads as zero.
-[lint_groups]
+# Lints a normal `cargo clippy` log already emits, plus the BeautifulRust
+# restriction lints enabled in Cargo.toml. An unenabled lint never reaches
+# the log and would read as zero findings.
+#
+# Still off, because they fail `cargo clippy -D warnings` today:
+# - `unwrap_used` and `missing_assert_message`: test helpers outside `#[test]`
+# - `as_conversions` / cast lints: real `as` casts in the metrics
+# - `fn_params_excessive_bools`: needs `max-fn-params-bools = 0`, and several
+#   internal flags are still `bool`
+# - `string_add`: test code builds strings with `+`
+# - `print_stdout` / `print_stderr`: this is a CLI
+# - `missing_docs` and `exhaustive_enums`: quiet on a binary, so a zero
+#   would not mean the public API is documented or non-exhaustive
+[lint_groups.panics]
+lints = ["clippy::panic_in_result_fn"]
+
+[lint_groups.api]
+lints = [
+    "clippy::ptr_arg",
+    "clippy::borrowed_box",
+    "clippy::from_over_into",
+    "clippy::len_without_is_empty",
+    "clippy::new_without_default",
+    "clippy::should_implement_trait",
+    "clippy::wrong_self_convention",
+    "clippy::clone_on_ref_ptr",
+    "clippy::rc_buffer",
+]
+
+[lint_groups.unsafe_hygiene]
+lints = [
+    "clippy::undocumented_unsafe_blocks",
+    "clippy::multiple_unsafe_ops_per_block",
+    "unsafe_op_in_unsafe_fn",
+    "clippy::missing_safety_doc",
+]
+
+[lint_groups.suppressions]
+lints = ["clippy::allow_attributes", "clippy::allow_attributes_without_reason"]
+
+[lint_groups.leftovers]
+lints = ["clippy::dbg_macro", "clippy::todo"]
+
+[lint_groups.idioms]
+lints = [
+    "clippy::wildcard_imports",
+    "clippy::len_zero",
+    "clippy::mem_replace_with_default",
+]
 
 [sources]
 rust_roots = ["src"]
