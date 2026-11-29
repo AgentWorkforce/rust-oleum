@@ -523,10 +523,12 @@ fn beautiful_rust_inventory() -> Fixture {
 /// - bool parameters (`add_item(.., perishable: bool)`, `report(verbose: bool)`)
 ///   where an enum would name the choice (the `api` lint group catches them
 ///   with `--clippy-log`);
-/// - clippy findings outside the dead/redundant groups: `&String` / `&Vec`
-///   params (`ptr_arg`), `len() == 0` (`len_zero`), `new` without `Default`.
-///   (`needless_bool` and `redundant_field_names` would count as redundant
-///   code with `--clippy-log`; this test runs the source metrics only.);
+/// - clippy findings the source walk does not see: `&String` / `&Vec`
+///   (`clippy::ptr_arg`), `len() == 0` (`clippy::len_zero`), `new` without
+///   `Default` (`clippy::new_without_default`). The default lint groups
+///   count them once a clippy log is passed. (`needless_bool` and
+///   `redundant_field_names` count as redundant code with `--clippy-log`;
+///   this test runs the source metrics only.);
 /// - check-then-unwrap (`is_some()` followed by `unwrap()`);
 /// - the error enum's `Other(String)` catch-all; public fields; missing
 ///   `# Errors` docs;
@@ -805,7 +807,7 @@ fn preset_lints_are_known_to_the_installed_clippy() {
         .expect("init prints the clippy command");
     let (_, flags) = command.split_once(" -- ").unwrap();
     let flags: Vec<&str> = flags.split_whitespace().take_while(|t| *t != ">").collect();
-    assert_eq!(flags.iter().filter(|f| **f == "-W").count(), 28);
+    assert_eq!(flags.iter().filter(|f| **f == "-W").count(), 37);
 
     // Isolate the nested build from this test run's own instrumentation
     // and target directory.
