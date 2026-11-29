@@ -6,7 +6,7 @@ BeautifulRust
 
 The `beautiful-rust` lint preset (src/presets.rs) is derived from the
 individual lint list in `lints/lints.toml` and the settings in
-`lints/clippy.toml` of BeautifulRust v1.2.0 (commit c9a062e):
+`lints/clippy.toml` of BeautifulRust v1.6.0 (commit 0166ad7):
 https://github.com/morganlinton/BeautifulRust
 
 Only lint names and clippy.toml settings are used. No other material from

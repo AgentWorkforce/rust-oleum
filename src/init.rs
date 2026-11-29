@@ -542,7 +542,7 @@ mod tests {
         .unwrap();
         let path = dir.path().join(CONFIG_FILE);
         let config = config::Config::load(&path).unwrap();
-        assert_eq!(config.lint_groups.len(), 7);
+        assert_eq!(config.lint_groups.len(), 8);
         let b = &config.baseline.lint_groups;
         assert_eq!(
             b["panics"],

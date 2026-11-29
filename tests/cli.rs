@@ -530,7 +530,8 @@ fn beautiful_rust_inventory() -> Fixture {
 /// - check-then-unwrap (`is_some()` followed by `unwrap()`);
 /// - the error enum's `Other(String)` catch-all; public fields; missing
 ///   `# Errors` docs;
-/// - string building with `+` instead of `format!`.
+/// - string building with `+` instead of `format!` (the `idioms` group
+///   catches `clippy::string_add` once the clippy log enables it).
 const INVENTORY_CATCHES: &[(&str, &str, &str, u32)] = &[
     ("panic", "panic", "src/lib.rs::Inventory::get_item", 1),
     ("panic", "panic", "src/lib.rs::Inventory::load", 1),
@@ -804,7 +805,7 @@ fn preset_lints_are_known_to_the_installed_clippy() {
         .expect("init prints the clippy command");
     let (_, flags) = command.split_once(" -- ").unwrap();
     let flags: Vec<&str> = flags.split_whitespace().take_while(|t| *t != ">").collect();
-    assert_eq!(flags.iter().filter(|f| **f == "-W").count(), 23);
+    assert_eq!(flags.iter().filter(|f| **f == "-W").count(), 28);
 
     // Isolate the nested build from this test run's own instrumentation
     // and target directory.

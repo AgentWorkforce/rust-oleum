@@ -27,3 +27,21 @@ quote = "1"
 toml = "0.8"
 tempfile = "3"
 sha2 = "0.10"
+
+# BeautifulRust lints this binary can already keep at zero. The rest of the
+# preset stays off: see the comment on `[lint_groups]` in rust-oleum.toml.
+# `allow_attributes*` needs rust-version 1.81 or newer; this crate is 1.82.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+panic_in_result_fn = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+clone_on_ref_ptr = "warn"
+rc_buffer = "warn"
+dbg_macro = "warn"
+todo = "warn"
+wildcard_imports = "warn"
